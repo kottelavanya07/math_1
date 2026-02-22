@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Engineering Mathematics Solver</title>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; background-color: #fafafa; }
+    h1, h2 { margin-bottom: 20px; color: #0b3d5f; }
+    .toc-btn, .back-btn { 
+      display: block; 
+      width: 300px; 
+      margin: 10px 0; 
+      padding: 12px 15px; 
+      background-color: #1976d2; 
+      color: white; 
+      border: none; 
+      cursor: pointer; 
+      border-radius: 6px; 
+      text-align: left; 
+      font-weight: bold; 
+      font-size: 1.05em;
+      transition: background 0.2s;
+    }
+    .toc-btn:hover, .back-btn:hover { background-color: #0a4f8a; }
+    .subheading { 
+      font-weight: bold; 
+      margin-top: 28px; 
+      font-size: 1.3em; 
+      color: #0d3a5c;
+      border-left: 5px solid #1976d2;
+      padding-left: 12px;
+    }
+    .description { 
+      margin-left: 20px; 
+      font-style: italic; 
+      margin-bottom: 6px; 
+      color: #2c3e50;
+      background-color: #eef6fc;
+      padding: 8px 15px;
+      border-radius: 6px;
+    }
+    .formula { 
+      margin-left: 25px; 
+      margin-bottom: 15px; 
+      font-size: 1.2em; 
+      background-color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      border: 1px solid #d0e2f0;
+      overflow-x: auto;
+    }
+    .table-responsive {
+      margin-left: 25px;
+      margin-bottom: 25px;
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      border: 1px solid #c8dce6;
+      overflow-x: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 1.05em;
+    }
+    th, td {
+      border: 1px solid #9bb7c9;
+      padding: 10px;
+      text-align: center;
+      background-color: white;
+    }
+    th {
+      background-color: #e1f0f7;
+      color: #0a3142;
+    }
+    hr { margin: 20px 0; border: 0; border-top: 1px solid #b0c4ce; }
+    #formula-page { padding: 10px 25px; background: white; border-radius: 10px; }
+    .back-btn { width: 220px; background-color: #2c3e50; margin-bottom: 25px; }
+    .back-btn:hover { background-color: #1a2632; }
+    .toc-btn { background-color: #1e6f5c; }
+    .toc-btn:hover { background-color: #145a4a; }
+    #toc-page { max-width: 900px; margin: auto; }
+    .error-message {
+      color: red;
+      background-color: #ffebee;
+      padding: 10px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="page">
+
+  <!-- Page 1: Table of Contents -->
+  <div id="toc-page">
+    <h1 style="font-size: 2.2em;">📘 Engineering Mathematics</h1>
+    <h2 style="font-weight: normal; border-bottom: 2px solid #1976d2; padding-bottom: 8px;">Table of Contents</h2>
+    <div id="toc"></div>
+  </div>
+
+  <!-- Page 2: Formula/Solver Display -->
+  <div id="formula-page" style="display:none;">
+    <button class="back-btn" onclick="showTOC()">← Back to Table of Contents</button>
+    <div id="content"></div>
+  </div>
+
+</div>
+
+<script>
+  let data = [];
+  let tocDiv, contentDiv;
+
+  // Initialize when DOM is ready
+  function initializeApp() {
+    tocDiv = document.getElementById('toc');
+    contentDiv = document.getElementById('content');
+    
+    if (!tocDiv || !contentDiv) {
+      console.error('DOM elements not found');
+      return;
+    }
+
+    fetch('/static/formulae.json')
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to load JSON: ' + res.status);
+        return res.json();
+      })
+      .then(jsonData => {
+        data = jsonData;
+        renderTOC();
+      })
+      .catch(err => {
+        console.error("Error loading formulas:", err);
+        tocDiv.innerHTML = '<p style="color:red;">Error loading formulas: ' + err.message + '</p>';
+      });
+  }
+
+  // Build TOC buttons including Problem Solver
+  function renderTOC() {
+    if (!tocDiv) return;
+    tocDiv.innerHTML = '';
+    
+    // Add Problem Solver button first
+    const solverBtn = document.createElement('button');
+    solverBtn.innerText = '🔧 Problem Solver';
+    solverBtn.className = 'toc-btn';
+    solverBtn.style.backgroundColor = '#e74c3c';
+    solverBtn.onclick = () => showProblemSolver();
+    tocDiv.appendChild(solverBtn);
+
+    // Add formula buttons
+    if (data && Array.isArray(data)) {
+      data.forEach(section => {
+        const btn = document.createElement('button');
+        btn.innerText = section.heading;
+        btn.className = 'toc-btn';
+        btn.onclick = () => showFormulas(section.heading);
+        tocDiv.appendChild(btn);
+      });
+    }
+  }
+
+  // Show formulas page
+  function showFormulas(heading) {
+    document.getElementById('toc-page').style.display = 'none';
+    document.getElementById('formula-page').style.display = 'block';
+    contentDiv.innerHTML = '';
+
+    const section = data.find(sec => sec.heading === heading);
+    if (!section) return;
+
+    const title = document.createElement('h1');
+    title.innerText = section.heading;
+    contentDiv.appendChild(title);
+
+    section.subtopics.forEach(sub => {
+      const subDiv = document.createElement('div');
+      subDiv.className = 'subheading';
+      subDiv.innerText = sub.title;
+      contentDiv.appendChild(subDiv);
+
+      const descDiv = document.createElement('div');
+      descDiv.className = 'description';
+      descDiv.innerText = sub.description;
+      contentDiv.appendChild(descDiv);
+
+      // Render formula or special table
+      if (sub.formula && sub.formula.startsWith("TABLE_PLACEHOLDER")) {
+        const tableDiv = document.createElement('div');
+        tableDiv.className = 'table-responsive';
+        
+        if (sub.formula === "TABLE_PLACEHOLDER_STD_ANGLES") {
+          tableDiv.innerHTML = `
+            <table>
+              <tr><th>Angle</th><th>0°</th><th>15°</th><th>30°</th><th>45°</th><th>60°</th><th>75°</th><th>90°</th></tr>
+              <tr><td>sin</td><td>0</td><td>\\(\\frac{\\sqrt{3}-1}{2\\sqrt{2}}\\)</td><td>\\(\\frac{1}{2}\\)</td><td>\\(\\frac{1}{\\sqrt{2}}\\)</td><td>\\(\\frac{\\sqrt{3}}{2}\\)</td><td>\\(\\frac{\\sqrt{3}+1}{2\\sqrt{2}}\\)</td><td>1</td></tr>
+              <tr><td>cos</td><td>1</td><td>\\(\\frac{\\sqrt{3}+1}{2\\sqrt{2}}\\)</td><td>\\(\\frac{\\sqrt{3}}{2}\\)</td><td>\\(\\frac{1}{\\sqrt{2}}\\)</td><td>\\(\\frac{1}{2}\\)</td><td>\\(\\frac{\\sqrt{3}-1}{2\\sqrt{2}}\\)</td><td>0</td></tr>
+              <tr><td>tan</td><td>0</td><td>\\(2-\\sqrt{3}\\)</td><td>\\(\\frac{1}{\\sqrt{3}}\\)</td><td>1</td><td>\\(\\sqrt{3}\\)</td><td>\\(2+\\sqrt{3}\\)</td><td>undefined</td></tr>
+            </table>
+          `;
+        } else if (sub.formula === "TABLE_PLACEHOLDER_ALLIED") {
+          tableDiv.innerHTML = `
+            <table>
+              <tr><th>Angle</th><th>90°−x</th><th>90°+x</th><th>180°−x</th><th>180°+x</th><th>270°−x</th><th>270°+x</th><th>360°−x</th></tr>
+              <tr><td>sin</td><td>\\(\\cos x\\)</td><td>\\(\\cos x\\)</td><td>\\(\\sin x\\)</td><td>\\(-\\sin x\\)</td><td>\\(-\\cos x\\)</td><td>\\(-\\cos x\\)</td><td>\\(-\\sin x\\)</td></tr>
+              <tr><td>cos</td><td>\\(\\sin x\\)</td><td>\\(-\\sin x\\)</td><td>\\(-\\cos x\\)</td><td>\\(-\\cos x\\)</td><td>\\(-\\sin x\\)</td><td>\\(\\sin x\\)</td><td>\\(\\cos x\\)</td></tr>
+              <tr><td>tan</td><td>\\(\\cot x\\)</td><td>\\(-\\cot x\\)</td><td>\\(-\\tan x\\)</td><td>\\(\\tan x\\)</td><td>\\(\\cot x\\)</td><td>\\(-\\cot x\\)</td><td>\\(-\\tan x\\)</td></tr>
+            </table>
+          `;
+        } else if (sub.formula === "TABLE_PLACEHOLDER_INVERSE_DOMAIN") {
+          tableDiv.innerHTML = `
+            <table>
+              <tr><th>Inverse Function</th><th>Domain</th><th>Range</th></tr>
+              <tr><td>\\(\\sin^{-1} x\\)</td><td>\\([-1, 1]\\)</td><td>\\([-\\frac{\\pi}{2}, \\frac{\\pi}{2}]\\)</td></tr>
+              <tr><td>\\(\\cos^{-1} x\\)</td><td>\\([-1, 1]\\)</td><td>\\([0, \\pi]\\)</td></tr>
+              <tr><td>\\(\\tan^{-1} x\\)</td><td>\\(\\mathbb{R}\\)</td><td>\\((-\\frac{\\pi}{2}, \\frac{\\pi}{2})\\)</td></tr>
+              <tr><td>\\(\\cot^{-1} x\\)</td><td>\\(\\mathbb{R}\\)</td><td>\\((0, \\pi)\\)</td></tr>
+            </table>
+          `;
+        } else if (sub.formula === "TABLE_PLACEHOLDER_I_POWERS") {
+          tableDiv.innerHTML = `
+            <table style="width:70%; margin:0 auto;">
+              <tr><td>\\(i^2 = -1\\)</td><td>\\(i^{4n} = 1\\)</td></tr>
+              <tr><td>\\(i^3 = -i\\)</td><td>\\(i^{4n+1} = i\\)</td></tr>
+              <tr><td>\\(i^4 = 1\\)</td><td>\\(i^{4n+2} = -1\\)</td></tr>
+              <tr><td>\\(i^5 = i\\)</td><td>\\(i^{4n+3} = -i\\)</td></tr>
+            </table>
+          `;
+        }
+        
+        contentDiv.appendChild(tableDiv);
+      } else if (sub.formula) {
+        const formulaDiv = document.createElement('div');
+        formulaDiv.className = 'formula';
+        formulaDiv.innerHTML = `\\(${sub.formula}\\)`;
+        contentDiv.appendChild(formulaDiv);
+      }
+
+      const hr = document.createElement('hr');
+      contentDiv.appendChild(hr);
+    });
+
+    MathJax.typesetPromise().catch(err => console.warn('MathJax error:', err));
+  }
+
+  // Show Problem Solver Page
+  function showProblemSolver() {
+    document.getElementById('toc-page').style.display = 'none';
+    document.getElementById('formula-page').style.display = 'block';
+    contentDiv.innerHTML = '';
+
+    const title = document.createElement('h1');
+    title.innerText = '🔧 Problem Solver';
+    contentDiv.appendChild(title);
+
+    const desc = document.createElement('p');
+    desc.style.fontSize = '1.1em';
+    desc.style.color = '#555';
+    desc.innerText = 'Ask any math question and get step-by-step solutions!';
+    contentDiv.appendChild(desc);
+
+    // Question input section
+    const inputSection = document.createElement('div');
+    inputSection.style.marginTop = '20px';
+    inputSection.style.padding = '20px';
+    inputSection.style.backgroundColor = '#f9f9f9';
+    inputSection.style.borderRadius = '10px';
+    inputSection.style.borderLeft = '5px solid #e74c3c';
+
+    const inputLabel = document.createElement('label');
+    inputLabel.innerHTML = '<strong>Your Question:</strong>';
+    inputLabel.style.display = 'block';
+    inputLabel.style.marginBottom = '10px';
+    inputSection.appendChild(inputLabel);
+
+    const inputField = document.createElement('textarea');
+    inputField.id = 'solver-question';
+    inputField.placeholder = 'Examples:\n- solve x**2-5*x+6=0\n- derivative of x**3+2*x\n- integrate x**2 from 0 to 1\n- a=2, d=3, n=10 (for AP)\n- limit of (x**2+1)/x';
+    inputField.style.width = '100%';
+    inputField.style.minHeight = '80px';
+    inputField.style.padding = '10px';
+    inputField.style.fontSize = '1em';
+    inputField.style.borderRadius = '6px';
+    inputField.style.border = '1px solid #ddd';
+    inputField.style.fontFamily = 'monospace';
+    inputField.style.boxSizing = 'border-box';
+    inputSection.appendChild(inputField);
+
+    const buttonContainer = document.createElement('div');
+    buttonContainer.style.marginTop = '15px';
+    buttonContainer.style.display = 'flex';
+    buttonContainer.style.gap = '10px';
+
+    const solveBtn = document.createElement('button');
+    solveBtn.innerText = '✨ Solve';
+    solveBtn.style.padding = '12px 25px';
+    solveBtn.style.fontSize = '1em';
+    solveBtn.style.backgroundColor = '#e74c3c';
+    solveBtn.style.color = 'white';
+    solveBtn.style.border = 'none';
+    solveBtn.style.borderRadius = '6px';
+    solveBtn.style.cursor = 'pointer';
+    solveBtn.style.fontWeight = 'bold';
+    solveBtn.onclick = () => solveProblem();
+    buttonContainer.appendChild(solveBtn);
+
+    const clearBtn = document.createElement('button');
+    clearBtn.innerText = '🗑️ Clear';
+    clearBtn.style.padding = '12px 25px';
+    clearBtn.style.fontSize = '1em';
+    clearBtn.style.backgroundColor = '#95a5a6';
+    clearBtn.style.color = 'white';
+    clearBtn.style.border = 'none';
+    clearBtn.style.borderRadius = '6px';
+    clearBtn.style.cursor = 'pointer';
+    clearBtn.onclick = () => {
+      document.getElementById('solver-question').value = '';
+      document.getElementById('solver-output').innerHTML = '';
+    };
+    buttonContainer.appendChild(clearBtn);
+
+    inputSection.appendChild(buttonContainer);
+    contentDiv.appendChild(inputSection);
+
+    // Output section
+    const outputSection = document.createElement('div');
+    outputSection.id = 'solver-output';
+    outputSection.style.marginTop = '30px';
+    contentDiv.appendChild(outputSection);
+
+    // Allow Ctrl+Enter to submit
+    inputField.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        solveProblem();
+      }
+    });
+  }
+
+  // Solve Problem Function
+  async function solveProblem() {
+    const question = document.getElementById('solver-question').value.trim();
+    const outputDiv = document.getElementById('solver-output');
+    outputDiv.innerHTML = '';
+
+    if (!question) {
+      outputDiv.innerHTML = '<p class="error-message">⚠️ Please enter a question first!</p>';
+      return;
+    }
+
+    outputDiv.innerHTML = '<p style="color:#1976d2; font-size:1.1em;">⏳ Solving your question...</p>';
+
+    try {
+      const response = await fetch('/solve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      outputDiv.innerHTML = '';
+
+      console.log('API Response:', result);
+
+      if (result.error) {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message';
+        errorDiv.style.backgroundColor = '#ffebee';
+        errorDiv.style.color = '#c62828';
+        errorDiv.style.padding = '15px';
+        errorDiv.style.borderRadius = '8px';
+        errorDiv.style.borderLeft = '5px solid #c62828';
+        errorDiv.innerHTML = `❌ Error: ${result.error}`;
+        outputDiv.appendChild(errorDiv);
+      } else {
+        // Display hint
+        if (result.hint) {
+          const hintDiv = document.createElement('div');
+          hintDiv.style.backgroundColor = '#fff3e0';
+          hintDiv.style.color = '#e65100';
+          hintDiv.style.padding = '12px 15px';
+          hintDiv.style.borderRadius = '8px';
+          hintDiv.style.borderLeft = '5px solid #ff9800';
+          hintDiv.style.marginBottom = '15px';
+          hintDiv.innerHTML = `<strong>💡 Hint:</strong> ${result.hint}`;
+          outputDiv.appendChild(hintDiv);
+        }
+
+        // Display steps
+        if (result.steps && result.steps.length > 0) {
+          const stepsDiv = document.createElement('div');
+          stepsDiv.style.backgroundColor = '#f5f5f5';
+          stepsDiv.style.padding = '15px';
+          stepsDiv.style.borderRadius = '8px';
+          stepsDiv.style.marginBottom = '15px';
+          stepsDiv.style.borderLeft = '5px solid #1976d2';
+
+          const stepsLabel = document.createElement('strong');
+          stepsLabel.innerText = '📝 Steps:';
+          stepsLabel.style.display = 'block';
+          stepsLabel.style.marginBottom = '10px';
+          stepsLabel.style.color = '#0b3d5f';
+          stepsDiv.appendChild(stepsLabel);
+
+          result.steps.forEach((step, index) => {
+            const stepP = document.createElement('p');
+            stepP.style.margin = '8px 0';
+            stepP.style.color = '#333';
+            stepP.innerHTML = step;
+            stepsDiv.appendChild(stepP);
+          });
+
+          outputDiv.appendChild(stepsDiv);
+        }
+
+        // Display final answer
+        if (result.answer !== undefined && result.answer !== null && result.answer !== '') {
+          const answerDiv = document.createElement('div');
+          answerDiv.style.backgroundColor = '#e8f5e9';
+          answerDiv.style.color = '#1b5e20';
+          answerDiv.style.padding = '15px';
+          answerDiv.style.borderRadius = '8px';
+          answerDiv.style.borderLeft = '5px solid #1e6f5c';
+          answerDiv.style.marginTop = '15px';
+
+          const answerLabel = document.createElement('strong');
+          answerLabel.style.fontSize = '1.2em';
+          answerLabel.innerHTML = '✅ Answer: ';
+          answerDiv.appendChild(answerLabel);
+
+          const answerValue = document.createElement('span');
+          answerValue.style.fontSize = '1.1em';
+          answerValue.style.marginLeft = '10px';
+          answerValue.innerText = result.answer;
+          answerDiv.appendChild(answerValue);
+
+          outputDiv.appendChild(answerDiv);
+        }
+
+        // Typeset math with MathJax
+        MathJax.typesetPromise().catch(err => console.warn('MathJax error:', err));
+      }
+
+    } catch (err) {
+      outputDiv.innerHTML = `<div class="error-message" style="background-color: #ffebee; color: #c62828; padding: 15px; border-radius: 8px; border-left: 5px solid #c62828;">⚠️ Error: ${err.message}</div>`;
+      console.error('Error details:', err);
+    }
+  }
+
+  // Back to TOC
+  function showTOC() {
+    document.getElementById('toc-page').style.display = 'block';
+    document.getElementById('formula-page').style.display = 'none';
+  }
+
+  window.onload = function() {
+    initializeApp();
+    if (typeof MathJax !== 'undefined') { MathJax.typesetPromise?.(); }
+  };
+</script>
+
+</body>
+</html>
